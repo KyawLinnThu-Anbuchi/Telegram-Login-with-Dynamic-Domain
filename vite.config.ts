@@ -6,7 +6,7 @@ export default defineConfig({
   plugins: [react()],
   server: {
     allowedHosts: [
-      "270391aa5658.ngrok-free.app", // your current ngrok domain
+      "telegram-login-with-dynamic-domain.vercel.app", // your current ngrok domain
     ],
   },
 })
