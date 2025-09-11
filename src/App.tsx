@@ -231,12 +231,14 @@ interface ApiResponse {
     devMessage?: { message?: string };
   };
   body?: {
-    status?: string;
-    user?: TelegramUser;
-    jwt?: string;
-    newToken?: string;
-    qrImage?: string;
-    validateToken?: string;
+    data: {
+      status?: string;
+      user?: TelegramUser;
+      jwt?: string;
+      newToken?: string;
+      qrImage?: string;
+      validateToken?: string;
+    }
   };
   cause?: {
     status?: string;
@@ -259,10 +261,10 @@ export default function TelegramQrLogin() {
 
   async function fetchQrToken() {
     try {
-      const res = await fetch('https://consumer-api.oscart.click/consumer/api/v1/auth/telegram-qr');
+      const res = await fetch(' https://consumer-api.oscart.click/consumer/api/v1/auth/telegram-qr');
       const data: ApiResponse = await res.json();
-      if (res.ok && data.body?.validateToken) {
-        setQrToken(data.body.validateToken);
+      if (res.ok && data.body?.data?.validateToken) {
+        setQrToken(data.body?.data.validateToken);
         setLoginState('pending');
         setPollAttempts(0);
       } else {
@@ -280,17 +282,21 @@ export default function TelegramQrLogin() {
     if (!qrToken || pollAttempts >= maxPollAttempts) return;
     const interval = setInterval(async () => {
       try {
-        const res = await fetch(`https://consumer-api.oscart.click/consumer/api/v1/auth/validate-telegram-qr?token=${qrToken}`);
+        const res = await fetch('https://consumer-api.oscart.click/consumer/api/v1/auth/validate-telegram-qr', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token: qrToken, password: twoFactorPassword, origin: 'https://shwemandalay.space', store_id: 'abc12345' }),
+        });
         const data: ApiResponse = await res.json();
         console.log('API response:', data); // Debug response
 
-        if (data.body?.status === 'success') {
+        if (data.body?.data?.status === 'success') {
           setLoginState('success');
-          setUser(data.body.user || null);
-          alert(`Login successful! Welcome ${data.body.user?.firstName || 'User'}`);
+          setUser(data.body?.data?.user || null);
+          alert(`Login successful! Welcome ${data.body.data.user?.firstName || 'User'}`);
           clearInterval(interval);
-        } else if (data.body?.status === 'new_token' && data.body.newToken && data.body.qrImage) {
-          setQrToken(data.body.newToken);
+        } else if (data.body?.data.status === 'new_token' && data.body.data.newToken && data.body.data.qrImage) {
+          setQrToken(data.body.data.newToken);
           setLoginState('pending');
           setPollAttempts(0);
           clearInterval(interval);
@@ -306,7 +312,7 @@ export default function TelegramQrLogin() {
           setLoginState('error');
           setErrorMessage(data.meta?.message || 'Authentication failed');
           clearInterval(interval);
-        } else if (res.status === 428) {
+        } else if (data.body?.data.status === '2fa_required') {
           setLoginState('2fa_required');
           setTwoFactorHint(data.meta?.message || '2FA required');
           clearInterval(interval);
@@ -334,13 +340,16 @@ export default function TelegramQrLogin() {
       const res = await fetch('https://consumer-api.oscart.click/consumer/api/v1/auth/validate-telegram-qr', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token: qrToken, password: twoFactorPassword }),
+        body: JSON.stringify({ token: qrToken, password: twoFactorPassword, origin: 'https://shwemandalay.space', store_id: 'abc12345' }),
       });
+
       const data: ApiResponse = await res.json();
-      if (data.body?.status === 'success') {
+      console.log('API response:', data); // Debug response
+
+      if (data.body?.data.status === 'success') {
         setLoginState('success');
-        setUser(data.body.user || null);
-        alert(`Login successful! Welcome ${data.body.user?.firstName || 'User'}`);
+        setUser(data.body.data.user || null);
+        alert(`Login successful! Welcome ${data.body.data.user?.firstName || 'User'}`);
       } else {
         setLoginState('error');
         setErrorMessage(data.meta?.message || 'Invalid 2FA password');
